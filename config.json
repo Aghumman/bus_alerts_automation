@@ -1,0 +1,31 @@
+
+{
+  "routes": {
+    "B41": {
+      "route_label": "B41",
+      "line_ref": "MTA NYCT_B41",
+      "stop_id": "303275",
+      "direction_ref": null
+    },
+    "B100": {
+      "route_label": "B100",
+      "line_ref": "MTABC_B100",
+      "stop_id": "350122",
+      "direction_ref": "1"
+    }
+  },
+
+  "schedule": {
+    "Monday": "08:00",
+    "Tuesday": "09:00",
+    "Wednesday": "08:00",
+    "Thursday": "22:21",
+    "Friday": "08:30",
+    "Saturday": null,
+    "Sunday": null
+  },
+
+  "window_minutes": 15,
+  "poll_seconds": 2,
+  "alert_at_stops": 3
+}
