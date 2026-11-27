@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
+from database import get_schedule
 
 import requests
 
@@ -26,6 +27,8 @@ CONFIG_FILE = Path(__file__).with_name("config.json")
 def load_config():
     with open(CONFIG_FILE, "r", encoding="utf-8") as file:
         config = json.load(file)
+
+    config["schedule"] = get_schedule()    
 
     return config
 
