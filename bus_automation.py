@@ -8,7 +8,6 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
-from database import get_schedule
 
 import requests
 
@@ -27,8 +26,6 @@ CONFIG_FILE = Path(__file__).with_name("config.json")
 def load_config():
     with open(CONFIG_FILE, "r", encoding="utf-8") as file:
         config = json.load(file)
-
-    config["schedule"] = get_schedule()    
 
     return config
 
@@ -341,6 +338,7 @@ def monitor_buses(config):
 
     notified_b41 = set()
     backup_alert_sent = False
+    startup_alert_sent = False
 
     print("Monitoring B41 every 2 seconds...")
 
@@ -356,6 +354,25 @@ def monitor_buses(config):
                 f"{now:%I:%M:%S %p} - "
                 f"{len(b41_buses)} B41 buses found"
             )
+
+            # Send an initial B41 arrival update
+            if b41_buses and not startup_alert_sent:
+
+                next_b41 = b41_buses[0]
+
+                message = (
+                    f"Next B41 arrives at "
+                    f"{next_b41['eta']:%I:%M %p}. "
+                    f"Currently {next_b41['stops']} stops away."
+                )
+
+                send_notification(
+                    "B41 Arrival Update",
+                    message,
+                    priority="high"
+                )
+
+                startup_alert_sent = True
 
             # 2. Alert when a B41 is 3 stops away
             for index, bus in enumerate(b41_buses):
@@ -432,15 +449,41 @@ def monitor_buses(config):
                         backup_alert_sent = True
 
                 else:
-                    # Reset if B41 service improves
+                    # B41 is arriving within 15 minutes
+                    # Reset the B100 notification tracker
                     backup_alert_sent = False
 
             else:
-                # Missing predictions are not proof
-                # that no B41 is coming
+                # No B41 predictions available
                 logging.warning(
-                    "No B41 predictions available."
+                    "No B41 predictions available. Checking B100..."
                 )
+
+                if not backup_alert_sent:
+
+                    b100_buses = get_buses(config, "B100")
+
+                    if b100_buses:
+                        next_b100 = b100_buses[0]
+                        b100_eta = (
+                            f"{next_b100['eta']:%I:%M %p}"
+                        )
+                    else:
+                        b100_eta = "Unavailable"
+
+                    message = (
+                        "B41 arrival predictions are currently unavailable. "
+                        f"Next B100: {b100_eta}."
+                    )
+
+                    send_notification(
+                        "B100 Alternative",
+                        message,
+                        priority="high"
+                    )
+
+                    backup_alert_sent = True
+
 
         except (
             requests.RequestException,

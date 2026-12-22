@@ -16,13 +16,13 @@
   },
 
   "schedule": {
-    "Monday": "08:00",
+    "Monday": "16:30",
     "Tuesday": "09:00",
     "Wednesday": "08:00",
     "Thursday": "22:21",
-    "Friday": "08:30",
+    "Friday": "16:24",
     "Saturday": null,
-    "Sunday": null
+    "Sunday": "15:02"
   },
 
   "window_minutes": 15,
