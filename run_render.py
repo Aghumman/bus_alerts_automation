@@ -4,7 +4,11 @@ import logging
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from bus_automation import load_config, monitor_buses
+from bus_automation import (
+    load_config,
+    monitor_buses,
+    monitoring_window
+)
 
 TZ = ZoneInfo("America/New_York")
 
@@ -14,40 +18,29 @@ def main():
 
     config = load_config()
 
-    # Use JSON for now; PostgreSQL can be used later.
-    source = os.getenv("SCHEDULE_SOURCE", "json")
-
-    if source == "postgres":
+    # Retrieve schedule from PostgreSQL
+    if os.getenv("SCHEDULE_SOURCE") == "postgres":
         from database import get_schedule
         config["schedule"] = get_schedule()
 
     now = datetime.now(TZ)
-    today = now.strftime("%A")
+    window = monitoring_window(config, now)
 
-    departure = config["schedule"].get(today)
-
-    if not departure:
-        print("No departure scheduled today.")
+    if window is None:
+        print("No monitoring scheduled today.")
         return
 
-    departure_time = datetime.strptime(
-        departure, "%H:%M"
-    ).time()
+    start, end = window
 
-    scheduled_start = datetime.combine(
-        now.date(),
-        departure_time,
-        tzinfo=TZ
-    )
+    seconds_since_start = (now - start).total_seconds()
 
-    seconds_since_start = (
-        now - scheduled_start
-    ).total_seconds()
-
-    # Start monitoring only during the first
-    # minute of the scheduled departure.
-    if not (0 <= seconds_since_start < 60):
+    # Allow Render to start up to 3 minutes late
+    if not (0 <= seconds_since_start < 180):
         print("Not scheduled to start right now.")
+        return
+
+    if now >= end:
+        print("Monitoring window has ended.")
         return
 
     print("Starting scheduled bus monitoring.")
